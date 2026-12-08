@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.0.1] - unreleased
+
+First pre-release.
+
+### Added
+
+- RFC 8941 structured fields (Dictionary, Inner List, Item, Parameters).
+- RFC 9421 signature base, `Signature-Input` and `Signature`; request
+  signing and verification with Ed25519 and ES256.
+- `Signature-Key` (draft-hardt-httpbis-signature-key-09) parsing with
+  member selection by signature label and the `jwt` scheme.
+- `Content-Digest` (RFC 9530).
+- Compact JWS with `Ed25519` and `ES256`, JWK and JWK thumbprints.
+- AAuth token validation and issuance for agent, auth, person and resource
+  tokens (draft-hardt-oauth-aauth-protocol-11).
+- `ResourceVerifier` for the resource-side request check.
+- aauth-go v0.3.0 conformance vectors with SHA-256 pins.
+
+### Interoperability
+
+The following behaviours match the aauth-go reference implementation and
+the fixes proposed for the Python `aauth` package:
+
+- The `Signature` member is an RFC 8941 Byte Sequence (standard base64
+  with padding), not base64url.
+- ES256 signatures are `r‖s` (64 bytes), not DER.
+- `aud` is read as a string or a one-element array and written as a string.
+- The `Signature-Key` member is selected by the signature label.
+- Person tokens with `scope` or `account` are rejected (draft-11 §7.1.2).
+- An unusable `Signature-Key` is reported as `invalid_signature`.
+
+[Unreleased]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/alpininsight/ais-aauth-rs/releases/tag/v0.0.1
