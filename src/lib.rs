@@ -1,0 +1,83 @@
+//! # ais-aauth
+//!
+//! A Rust implementation of the AAuth protocol
+//! ([draft-hardt-oauth-aauth-protocol-11]) with HTTP message signatures
+//! ([RFC 9421]) and the `Signature-Key` header
+//! ([draft-hardt-httpbis-signature-key-09]).
+//!
+//! Status: pre-release (0.0.x). The API can change between versions.
+//!
+//! The crate is organised in layers, from small building blocks to the
+//! complete resource-side check:
+//!
+//! - [`atoms`]: errors and error codes, base64, RFC 8941 structured fields,
+//!   identifier checks, strict JSON.
+//! - [`molecules`]: JWKs and keys (Ed25519, ES256), the HTTP request model,
+//!   `Signature-Input`, `Signature`, `Signature-Key` and `Content-Digest`.
+//! - [`organisms`]: the RFC 9421 signature base, request signing and
+//!   verification, and compact JWS.
+//! - [`templates`]: AAuth token validation and issuance (agent, auth,
+//!   person and resource tokens).
+//! - [`pages`]: [`ResourceVerifier`], the full check a resource runs on an
+//!   incoming AAuth request.
+//!
+//! The most used types are re-exported at the crate root.
+//!
+//! ## Example
+//!
+//! ```
+//! use ais_aauth::{
+//!     HttpRequest, SignOptions, SigningKey, VerifyOptions, build_jwt_signature_key,
+//!     sign_request, verify_request_signature,
+//! };
+//!
+//! let key = SigningKey::from_ed25519_seed(&[7u8; 32]);
+//! let mut request = HttpRequest::new("GET", "https://resource.example/api/documents");
+//! let signature_key = build_jwt_signature_key("sig", "eyJhbGciOiJFZDI1NTE5In0.e30.c2ln");
+//! sign_request(&mut request, &key, &signature_key, &SignOptions::new(1_791_275_958))?;
+//!
+//! let verified = verify_request_signature(
+//!     &request,
+//!     &key.verifying_key(),
+//!     &VerifyOptions::at(1_791_275_958),
+//! )?;
+//! assert_eq!(verified.label(), "sig");
+//! # Ok::<(), ais_aauth::Error>(())
+//! ```
+//!
+//! [draft-hardt-oauth-aauth-protocol-11]: https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol/11/
+//! [RFC 9421]: https://www.rfc-editor.org/rfc/rfc9421
+//! [draft-hardt-httpbis-signature-key-09]: https://datatracker.ietf.org/doc/draft-hardt-httpbis-signature-key/09/
+
+pub mod atoms;
+pub mod molecules;
+pub mod organisms;
+pub mod pages;
+pub mod templates;
+
+pub use atoms::error::{Error, ErrorCode, Result};
+pub use molecules::content_digest::{content_digest, verify_content_digest};
+pub use molecules::jwk::{Jwk, Jwks};
+pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
+pub use molecules::request::{HttpRequest, TargetUri};
+pub use molecules::signature_header::{build_signature_header, parse_signature_header};
+pub use molecules::signature_input::{SignatureParams, parse_signature_input};
+pub use molecules::signature_key::{
+    SignatureKeyMember, build_jwt_signature_key, parse_signature_key,
+};
+pub use organisms::http_signature::{
+    AAUTH_REQUIRED_COMPONENTS, DEFAULT_LABEL, DEFAULT_SIGNATURE_WINDOW, SignOptions, SignedHeaders,
+    VerifiedSignature, VerifyOptions, sign_request, verify_request_signature,
+};
+pub use organisms::jws::{DecodedJwt, decode_unverified, sign_jwt};
+pub use organisms::signature_base::build_signature_base;
+pub use pages::resource::{Requirements, ResourceVerifier, VerifiedRequest};
+pub use templates::tokens::{
+    JwksResolver, TokenBuilder, TokenType, TokenValidation, VerifiedToken, single_audience,
+    verify_token,
+};
+
+/// The README example, compiled and run as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
