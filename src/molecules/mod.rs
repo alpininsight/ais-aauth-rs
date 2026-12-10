@@ -4,6 +4,7 @@
 pub mod accept_signature;
 pub mod capabilities;
 pub mod content_digest;
+pub mod deferred;
 pub mod error_body;
 pub mod jwk;
 pub mod keys;

@@ -73,6 +73,10 @@ pub use molecules::capabilities::{
     plan_access_mode,
 };
 pub use molecules::content_digest::{content_digest, verify_content_digest};
+pub use molecules::deferred::{
+    PendingBody, PendingStatus, TokenRequestMode, detect_token_request_mode, pending_response,
+    polling_error_body, token_success_body,
+};
 pub use molecules::error_body::ErrorBody;
 pub use molecules::jwk::{Jwk, Jwks, JwksResolver};
 pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
@@ -111,8 +115,18 @@ pub use organisms::key_resolution::{
     AcceptedSchemes, ResolvedKey, build_jkt_jwt, resolve_signature_key, verify_jkt_jwt,
     verify_signed_request,
 };
+pub use organisms::poller::{
+    DEFAULT_MAX_POLLS, DEFAULT_POLL_WAIT, PollInput, PollOptions, PollOutcome, PollStep, Poller,
+    interaction_url, pending_location,
+};
 pub use organisms::signature_base::build_signature_base;
 pub use pages::resource::{Requirements, ResourceVerifier, VerifiedRequest};
+pub use templates::agent::{
+    AgentRequestSigner, Credentials, PersonServerReply, PersonTokenInput, PreparedExchange,
+    PreparedPersonTokenRequest, Recipient, TokenExchangeInput, build_person_server_request,
+    interpret_person_server_response, prepare_person_token_request, prepare_token_exchange,
+    select_credential,
+};
 pub use templates::delegation::{
     RecipientRole, UpstreamValidation, verify_subagent_token, verify_upstream_token,
 };

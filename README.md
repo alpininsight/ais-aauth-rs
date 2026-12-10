@@ -74,12 +74,18 @@ The modules follow an atomic design, from small parts to complete flows:
   `Signature-Key`, `Content-Digest`, AAuth headers, metadata documents,
   mission approvals
 - `organisms`: signature base, request signing and verification, JWS,
-  challenges, metadata discovery and JWKS fetching
+  challenges, metadata discovery and JWKS fetching, the deferred-response
+  poller
 - `templates`: AAuth token validation and issuance (with expiry bounds),
-  resource tokens, sub-agent and upstream delegation, revocation
+  resource tokens, sub-agent and upstream delegation, revocation, and the
+  agent side (request signer, credential choice, person server exchanges)
 - `pages`: `ResourceVerifier`
 
-The core is synchronous and does no I/O. Keys come in through the
+The core is synchronous and does no I/O. Deferred (202) responses are
+handled by `Poller`, a state machine: each step says what to do next
+(send a signed GET or POST, sleep, show an interaction code, answer a
+clarification), and the caller feeds the result back. The same machine
+serves blocking and async code. Keys come in through the
 `JwksResolver` trait. `JwksFetcher` implements it on top of an `HttpClient`
 trait the caller provides: it discovers `{iss}/.well-known/{dwk}`, checks
 the metadata `issuer`, admits only public `https` URLs, caches documents
