@@ -1,0 +1,44 @@
+[package]
+name = "ais-aauth"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.88"
+authors = ["Alpin Insight Solutions GmbH & Co. KG"]
+description = "AAuth for Rust: RFC 9421 HTTP message signatures with Signature-Key (Ed25519, ES256) and AAuth agent, auth and person token validation (draft-hardt-oauth-aauth-protocol-11)"
+license = "Apache-2.0"
+repository = "https://github.com/alpininsight/ais-aauth-rs"
+documentation = "https://docs.rs/ais-aauth"
+readme = "README.md"
+keywords = ["aauth", "http-signatures", "rfc9421", "jwt", "ed25519"]
+categories = ["authentication", "cryptography", "web-programming"]
+include = [
+    "/src/**/*.rs",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/NOTICE",
+]
+
+[dependencies]
+base64 = "0.23"
+ed25519-dalek = "3"
+getrandom = { version = "0.4", optional = true }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+p384 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+zeroize = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[features]
+default = ["getrandom"]
+## Key generation with the operating system random number generator.
+getrandom = ["dep:getrandom"]
+## Async discovery adapter (`AsyncHttpClient`, `AsyncJwksFetcher`); no runtime dependency.
+async = []
