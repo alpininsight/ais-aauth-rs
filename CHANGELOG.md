@@ -6,6 +6,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - unreleased
+
+Feature parity with the Python reference library `aauth` 0.5.0 for draft
+-11; the version number follows it. The JavaScript `@aauth/*` packages are
+versioned per package and do not share this number. Intentional
+differences from the references are listed in the README.
+
 ### Added
 
 - ES384 (ECDSA P-384, `ecdsa-p384-sha384`) for JWS and HTTP signatures.
@@ -104,5 +111,6 @@ the fixes proposed for the Python `aauth` package:
 - Person tokens with `scope` or `account` are rejected (draft-11 §7.1.2).
 - An unusable `Signature-Key` is reported as `invalid_signature`.
 
-[Unreleased]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.0.1...v0.5.0
 [0.0.1]: https://github.com/alpininsight/ais-aauth-rs/releases/tag/v0.0.1

@@ -5,14 +5,20 @@ requests with [RFC 9421][rfc9421] HTTP Message Signatures and present their
 token in the [`Signature-Key`][sigkey] header; resources verify the
 signature and the token.
 
-**Status: pre-release (0.0.x).** The API can change between versions. Do not
+**Status: pre-release (0.5.x).** The API can change between versions. Do not
 use it in production yet.
+
+The version follows the Python reference library [`aauth`][aauth-py] 0.5.0:
+`ais-aauth` 0.5.0 covers the same draft -11 feature set. The JavaScript
+packages version each package on its own (`@aauth/protocol` 2.0.0,
+`@aauth/resource` 3.2.0, `@aauth/agent` 4.1.1), so their numbers do not
+match.
 
 ## Supported specifications
 
 | Specification | Version | Coverage |
 |---|---|---|
-| [draft-hardt-oauth-aauth-protocol][aauth] | -11 | agent, auth, person and resource tokens; resource-side request verification; `AAuth-Requirement`, `AAuth-Capabilities`, `AAuth-Access` / `Authorization: AAuth`, interaction codes, `access_mode`, error bodies |
+| [draft-hardt-oauth-aauth-protocol][aauth] | -11 | agent, auth, person and resource tokens (issue with expiry bounds, verify); resource-side request verification; metadata documents and key discovery; sub-agent and upstream delegation; missions; revocation with cascades; deferred responses and polling; agent-side exchanges; `AAuth-Requirement`, `AAuth-Capabilities`, `AAuth-Access` / `Authorization: AAuth`, interaction codes, `access_mode`, error bodies |
 | [draft-hardt-httpbis-signature-key][sigkey] | -09 | `Signature-Key` Dictionary, member selection by label; `hwk`, `jkt-jwt`, `jwks_uri` and `jwt` build and verify; `x509` build and parse only; `Signature-Error`. AAuth resources accept `jwt` only |
 | [RFC 9421][rfc9421] | | `Accept-Signature`, signature base, `Signature-Input`, `Signature`, Ed25519, ECDSA P-256 and P-384 (`r‖s`) |
 | [RFC 8941][rfc8941] | | Dictionaries, Lists, Inner Lists, Items, Parameters, all bare item types |
@@ -94,6 +100,31 @@ a JWKS URL at most once a minute (failed fetches count). Clients that
 resolve DNS should also check the resolved address with
 `atoms::url::is_public_ip`.
 
+## Differences from the reference libraries
+
+Where porting would be unsafe or ambiguous, this crate is stricter on
+purpose:
+
+- ES256 signatures are raw `r‖s` only; there is no DER fallback.
+- The legacy Signature-Key Inner List form and the removed headers
+  `Signature-Requirement`, `AAuth`, `Agent-Auth` and `AAuth-Mission` are
+  not read.
+- `AAuth-Requirement` is parsed strictly as an RFC 8941 Dictionary;
+  unknown requirement values are `unsupported_requirement`.
+- Unmet resource requirements are `invalid_request`.
+- No network I/O in the crate: discovery goes through the `HttpClient`
+  trait, polling through the `Poller` state machine, revocation
+  notifications through a caller callback.
+- An interaction challenge without `url` gives `url: None` (compose it from
+  the person server's `interaction_endpoint`) instead of falling back to
+  the pending URL.
+- JSON this crate writes (revocation body, mission blob) has sorted
+  members; receivers parse or hash the bytes they get, so this does not
+  affect interoperability.
+
+Not supported yet: ES512, Ed448, RSA and ML-DSA keys, `x509` verification,
+platform keychains and hardware keys, and MCP or HTTP client wrappers.
+
 ## Features
 
 - `getrandom` (default): `SigningKey::generate` with the operating system
@@ -118,4 +149,5 @@ of the published crate.
 [rfc9421]: https://www.rfc-editor.org/rfc/rfc9421
 [rfc8941]: https://www.rfc-editor.org/rfc/rfc8941
 [rfc9530]: https://www.rfc-editor.org/rfc/rfc9530
+[aauth-py]: https://pypi.org/project/aauth/0.5.0/
 [aauth-go]: https://github.com/aauth-dev/aauth-go
