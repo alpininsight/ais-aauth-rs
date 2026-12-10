@@ -1,9 +1,98 @@
 # ais-aauth
 
-Rust implementation of the AAuth protocol (HTTP message signatures with
-Signature-Key and AAuth tokens) by Alpin Insight Solutions.
+Rust implementation of the [AAuth protocol][aauth]: agents sign HTTP
+requests with [RFC 9421][rfc9421] HTTP Message Signatures and present their
+token in the [`Signature-Key`][sigkey] header; resources verify the
+signature and the token.
 
-Status: pre-release. The first version is under development.
+**Status: pre-release (0.0.x).** The API can change between versions. Do not
+use it in production yet.
+
+## Supported specifications
+
+| Specification | Version | Coverage |
+|---|---|---|
+| [draft-hardt-oauth-aauth-protocol][aauth] | -11 | agent, auth, person and resource tokens; resource-side request verification |
+| [draft-hardt-httpbis-signature-key][sigkey] | -09 | `Signature-Key` Dictionary, member selection by label, `jwt` scheme (others are parsed and reported as `unsupported_scheme`) |
+| [RFC 9421][rfc9421] | | signature base, `Signature-Input`, `Signature`, Ed25519 and ECDSA P-256 (`r‖s`) |
+| [RFC 8941][rfc8941] | | Dictionaries, Inner Lists, Items, Parameters, all bare item types |
+| [RFC 9530][rfc9530] | | `Content-Digest` with SHA-256 (verify also SHA-512) |
+| RFC 7515 / 7517 / 7638 / 9864 | | compact JWS with `Ed25519` and `ES256`, JWK, JWK thumbprints |
+
+Interoperability is tested against the [aauth-go][aauth-go] v0.3.0
+conformance vectors (included under `tests/vectors/aauth-go/`, MIT).
+
+## Example
+
+```rust
+use ais_aauth::{
+    HttpRequest, Requirements, ResourceVerifier, SignOptions, SigningKey, TokenBuilder,
+    Jwks, build_jwt_signature_key, sign_request,
+};
+
+let now = 1_800_000_000;
+
+// Agent server: issues an agent token bound to the agent's key.
+let agent_server = SigningKey::from_ed25519_seed(&[1; 32]);
+let agent = SigningKey::from_ed25519_seed(&[2; 32]);
+let agent_token = TokenBuilder::agent("https://agent.example")
+    .subject("aauth:assistant@agent.example")
+    .jti("agent-token-1")
+    .lifetime(now, now + 3600)
+    .confirmation_key(&agent.public_jwk())
+    .sign(&agent_server, "as-1")?;
+
+// Agent: signs a request and carries the token in Signature-Key.
+let mut request = HttpRequest::new("GET", "https://resource.example/api/documents");
+let signature_key = build_jwt_signature_key("sig", &agent_token);
+sign_request(&mut request, &agent, &signature_key, &SignOptions::new(now))?;
+
+// Resource: verifies the request. The resolver returns the issuer's JWKS
+// (normally fetched from {iss}/.well-known/{dwk} and its jwks_uri).
+let mut issuer_jwk = agent_server.public_jwk();
+issuer_jwk.kid = Some("as-1".into());
+let jwks = Jwks::new([issuer_jwk]);
+let resolver = move |iss: &str, _dwk: &str, _kid: Option<&str>| {
+    (iss == "https://agent.example").then(|| jwks.clone())
+};
+let verifier = ResourceVerifier::new(resolver, ["resource.example"]);
+let verified = verifier.verify(&request, &Requirements::default(), now)?;
+assert_eq!(verified.agent_id(), Some("aauth:assistant@agent.example"));
+# Ok::<(), ais_aauth::Error>(())
+```
+
+Errors carry the wire error code (`invalid_signature`, `invalid_input`,
+`unsupported_scheme`, `invalid_jwt`, `expired_jwt`, `clock_skew`, ...) via
+`Error::code()`.
+
+## Crate layout
+
+The modules follow an atomic design, from small parts to complete flows:
+
+- `atoms`: errors, base64, RFC 8941, identifiers, strict JSON
+- `molecules`: JWK and keys, request model, `Signature-Input`, `Signature`,
+  `Signature-Key`, `Content-Digest`
+- `organisms`: signature base, request signing and verification, JWS
+- `templates`: AAuth token validation and issuance
+- `pages`: `ResourceVerifier`
+
+The API is synchronous and does no I/O; key discovery is done by the caller
+through the `JwksResolver` trait.
+
+## Minimum supported Rust version
+
+Rust 1.88 (edition 2024).
+
+## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+[NOTICE](NOTICE). The aauth-go test vectors in `tests/vectors/aauth-go/`
+remain under the MIT License (see the `LICENSE` file there) and are not part
+of the published crate.
+
+[aauth]: https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol/
+[sigkey]: https://datatracker.ietf.org/doc/draft-hardt-httpbis-signature-key/
+[rfc9421]: https://www.rfc-editor.org/rfc/rfc9421
+[rfc8941]: https://www.rfc-editor.org/rfc/rfc8941
+[rfc9530]: https://www.rfc-editor.org/rfc/rfc9530
+[aauth-go]: https://github.com/aauth-dev/aauth-go
