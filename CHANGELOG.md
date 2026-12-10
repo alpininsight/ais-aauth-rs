@@ -6,6 +6,23 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- ES384 (ECDSA P-384, `ecdsa-p384-sha384`) for JWS and HTTP signatures.
+- `SigningKey::generate` (default feature `getrandom`) and
+  `SigningKey::to_private_jwk`; `Jwks::to_value` for serving a JWK Set.
+- `Signature-Key` schemes `hwk`, `jkt-jwt`, `jwks_uri` and `jwt` with
+  builders, `SignatureKeyMember::parse_scheme`, `resolve_signature_key`
+  and `verify_signed_request` (with `AcceptedSchemes`); `x509` is built and
+  parsed, and verification reports `unsupported_scheme`.
+- `build_jkt_jwt` and `verify_jkt_jwt` for self-issued key delegation.
+- `Jwk::thumbprint_sha512`.
+
+### Changed
+
+- `JwksResolver` moved to `molecules::jwk` (still re-exported from
+  `templates::tokens` and the crate root).
+
 ## [0.0.1] - unreleased
 
 First pre-release.

@@ -13,11 +13,11 @@ use it in production yet.
 | Specification | Version | Coverage |
 |---|---|---|
 | [draft-hardt-oauth-aauth-protocol][aauth] | -11 | agent, auth, person and resource tokens; resource-side request verification |
-| [draft-hardt-httpbis-signature-key][sigkey] | -09 | `Signature-Key` Dictionary, member selection by label, `jwt` scheme (others are parsed and reported as `unsupported_scheme`) |
-| [RFC 9421][rfc9421] | | signature base, `Signature-Input`, `Signature`, Ed25519 and ECDSA P-256 (`r‖s`) |
+| [draft-hardt-httpbis-signature-key][sigkey] | -09 | `Signature-Key` Dictionary, member selection by label; `hwk`, `jkt-jwt`, `jwks_uri` and `jwt` build and verify; `x509` build and parse only. AAuth resources accept `jwt` only |
+| [RFC 9421][rfc9421] | | signature base, `Signature-Input`, `Signature`, Ed25519, ECDSA P-256 and P-384 (`r‖s`) |
 | [RFC 8941][rfc8941] | | Dictionaries, Inner Lists, Items, Parameters, all bare item types |
 | [RFC 9530][rfc9530] | | `Content-Digest` with SHA-256 (verify also SHA-512) |
-| RFC 7515 / 7517 / 7638 / 9864 | | compact JWS with `Ed25519` and `ES256`, JWK, JWK thumbprints |
+| RFC 7515 / 7517 / 7638 / 9864 | | compact JWS with `Ed25519`, `ES256` and `ES384`, JWK, JWK Sets, JWK thumbprints (SHA-256, SHA-512), key generation |
 
 Interoperability is tested against the [aauth-go][aauth-go] v0.3.0
 conformance vectors (included under `tests/vectors/aauth-go/`, MIT).
@@ -78,6 +78,11 @@ The modules follow an atomic design, from small parts to complete flows:
 
 The API is synchronous and does no I/O; key discovery is done by the caller
 through the `JwksResolver` trait.
+
+## Features
+
+- `getrandom` (default): `SigningKey::generate` with the operating system
+  random number generator.
 
 ## Minimum supported Rust version
 
