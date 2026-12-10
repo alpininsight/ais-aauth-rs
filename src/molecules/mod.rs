@@ -7,6 +7,7 @@ pub mod content_digest;
 pub mod error_body;
 pub mod jwk;
 pub mod keys;
+pub mod metadata;
 pub mod request;
 pub mod requirement;
 pub mod response;

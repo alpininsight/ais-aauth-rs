@@ -40,3 +40,5 @@ missing_docs = "warn"
 default = ["getrandom"]
 ## Key generation with the operating system random number generator.
 getrandom = ["dep:getrandom"]
+## Async discovery adapter (`AsyncHttpClient`, `AsyncJwksFetcher`); no runtime dependency.
+async = []
