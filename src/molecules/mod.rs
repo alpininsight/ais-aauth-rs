@@ -8,6 +8,7 @@ pub mod error_body;
 pub mod jwk;
 pub mod keys;
 pub mod metadata;
+pub mod mission;
 pub mod request;
 pub mod requirement;
 pub mod response;

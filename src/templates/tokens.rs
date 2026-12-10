@@ -14,6 +14,63 @@ use serde_json::{Map, Value};
 /// Maximum lifetime of auth and person tokens in seconds.
 pub const MAX_PERSON_TOKEN_LIFETIME: i64 = 3600;
 
+/// Default allowance for an `iat` in the future, in seconds.
+pub const DEFAULT_MAX_CLOCK_SKEW: i64 = 60;
+
+/// Answers whether a token was revoked. Keys are `(iss, jti)`, never `jti`
+/// alone.
+pub trait RevocationChecker {
+    /// Whether the token `jti` from `issuer` is revoked.
+    fn is_revoked(&self, issuer: &str, jti: &str) -> bool;
+}
+
+impl<F> RevocationChecker for F
+where
+    F: Fn(&str, &str) -> bool,
+{
+    fn is_revoked(&self, issuer: &str, jti: &str) -> bool {
+        self(issuer, jti)
+    }
+}
+
+/// The expiry for a new token: the smallest of `now + 3600`, the requested
+/// `exp` (default `now + 3600`) and every given bound (for example the
+/// expiry of the agent token, presented token, upstream token or mission).
+/// A result at or before `now` is `expired_jwt` ("dependency has expired").
+pub fn bounded_exp(now: i64, exp: Option<i64>, bounds: &[Option<i64>]) -> Result<i64> {
+    let ceiling = now + MAX_PERSON_TOKEN_LIFETIME;
+    let result = bounds
+        .iter()
+        .flatten()
+        .copied()
+        .chain([ceiling, exp.unwrap_or(ceiling)])
+        .min()
+        .unwrap_or(ceiling);
+    if result <= now {
+        return Err(Error::new(ErrorCode::ExpiredJwt, "dependency has expired"));
+    }
+    Ok(result)
+}
+
+/// Whether a token should be refreshed: less than `margin` seconds (300 in
+/// the references) left before `exp`. A token without a numeric `exp`
+/// needs a refresh.
+pub fn token_needs_refresh(claims: &Map<String, Value>, now: i64, margin: i64) -> bool {
+    claims
+        .get("exp")
+        .and_then(Value::as_i64)
+        .is_none_or(|exp| exp - now < margin)
+}
+
+/// A new random `jti` (128 bits, base64url). Feature `getrandom`.
+#[cfg(feature = "getrandom")]
+pub fn new_jti() -> Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes)
+        .map_err(|_| Error::new(ErrorCode::ServerError, "random number generator failed"))?;
+    Ok(crate::atoms::encoding::b64url_encode(&bytes))
+}
+
 /// The AAuth token types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TokenType {
@@ -69,6 +126,9 @@ pub struct TokenValidation {
     pub request_signing_jwk: Option<Jwk>,
     /// Clock override (Unix seconds); `None` uses the system clock.
     pub now: Option<i64>,
+    /// Allowed `iat` in the future in seconds; `None` uses
+    /// [`DEFAULT_MAX_CLOCK_SKEW`]. A later `iat` is `clock_skew`.
+    pub max_clock_skew: Option<i64>,
 }
 
 /// A verified token.
@@ -197,6 +257,17 @@ pub fn verify_token<R: JwksResolver + ?Sized>(
     resolver: &R,
     validation: &TokenValidation,
 ) -> Result<VerifiedToken> {
+    verify_token_with(token, resolver, validation, None)
+}
+
+/// [`verify_token`] plus a revocation check after all other checks; a
+/// revoked token is `revoked_jwt`.
+pub fn verify_token_with<R: JwksResolver + ?Sized>(
+    token: &str,
+    resolver: &R,
+    validation: &TokenValidation,
+    revocation: Option<&dyn RevocationChecker>,
+) -> Result<VerifiedToken> {
     let now = validation.now.unwrap_or_else(unix_now);
     let unverified = decode_unverified(token)?;
     let token_type = unverified
@@ -226,6 +297,19 @@ pub fn verify_token<R: JwksResolver + ?Sized>(
         .ok_or_else(|| Error::new(ErrorCode::UnknownKey, "no JWKS for the issuer"))?;
     let verified = verify_jwt_with_jwks(token, &jwks)?;
     check_lifetime(&verified.claims, now)?;
+    let skew = validation.max_clock_skew.unwrap_or(DEFAULT_MAX_CLOCK_SKEW);
+    #[allow(clippy::cast_precision_loss)]
+    if verified
+        .claims
+        .get("iat")
+        .and_then(Value::as_f64)
+        .is_some_and(|iat| iat > (now + skew) as f64)
+    {
+        return Err(Error::new(
+            ErrorCode::ClockSkew,
+            "token iat is in the future",
+        ));
+    }
     let header = verified.header;
     let mut claims = verified.claims;
 
@@ -309,6 +393,11 @@ pub fn verify_token<R: JwksResolver + ?Sized>(
         }
         Some(jwk)
     };
+    if let Some(checker) = revocation
+        && checker.is_revoked(iss, str_claim(&claims, "jti").unwrap_or_default())
+    {
+        return Err(Error::new(ErrorCode::RevokedJwt, "token was revoked"));
+    }
     Ok(VerifiedToken {
         token_type,
         header,

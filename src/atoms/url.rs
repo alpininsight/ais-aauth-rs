@@ -79,6 +79,45 @@ pub fn split_url(url: &str) -> Option<UrlParts<'_>> {
     })
 }
 
+/// The origin `scheme://host[:port]` (lowercased scheme and host).
+pub fn origin(url: &str) -> Option<String> {
+    let p = split_url(url)?;
+    let host = if p.host.contains(':') {
+        format!("[{}]", p.host)
+    } else {
+        p.host.to_owned()
+    };
+    Some(match p.port {
+        Some(port) => format!(
+            "{}://{}:{port}",
+            p.scheme.to_ascii_lowercase(),
+            host.to_ascii_lowercase()
+        ),
+        None => format!(
+            "{}://{}",
+            p.scheme.to_ascii_lowercase(),
+            host.to_ascii_lowercase()
+        ),
+    })
+}
+
+/// Resolve a `Location` against `base` and require the same origin and no
+/// user info. Accepts an absolute URL or an absolute path (`/...`, not
+/// `//...`). Returns `None` otherwise.
+pub fn resolve_same_origin(base: &str, location: &str) -> Option<String> {
+    let base_origin = origin(base)?;
+    let resolved = if location.starts_with('/') && !location.starts_with("//") {
+        format!("{base_origin}{location}")
+    } else {
+        location.to_owned()
+    };
+    let parts = split_url(&resolved)?;
+    if parts.userinfo.is_some() || origin(&resolved)? != base_origin {
+        return None;
+    }
+    Some(resolved)
+}
+
 /// True if `ip` is a globally routable unicast address: not loopback,
 /// private, link-local, unspecified, multicast, broadcast, CGNAT
 /// (100.64/10), benchmarking, documentation, unique-local or reserved.
@@ -116,6 +155,34 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
         || (o[0] == 198 && (o[1] & 0xfe) == 18) // benchmarking
         || (o[0] == 192 && o[1] == 0 && o[2] == 0) // IETF protocol assignments
         || o[0] >= 240)
+}
+
+#[cfg(test)]
+mod origin_tests {
+    use super::*;
+
+    #[test]
+    fn same_origin_locations() {
+        let base = "https://ps.example/token";
+        assert_eq!(
+            resolve_same_origin(base, "/pending/1").as_deref(),
+            Some("https://ps.example/pending/1")
+        );
+        assert_eq!(
+            resolve_same_origin(base, "https://PS.example/p").as_deref(),
+            Some("https://PS.example/p")
+        );
+        for bad in [
+            "//evil.example/p",
+            "https://evil.example/p",
+            "https://u@ps.example/p",
+            "p",
+            "http://ps.example/p",
+            "https://ps.example:8443/p",
+        ] {
+            assert!(resolve_same_origin(base, bad).is_none(), "{bad}");
+        }
+    }
 }
 
 #[cfg(test)]
