@@ -7,3 +7,4 @@ pub mod interaction_code;
 pub mod json;
 pub mod sfv;
 pub mod time;
+pub mod url;

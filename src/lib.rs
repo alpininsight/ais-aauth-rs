@@ -19,7 +19,8 @@
 //!   `AAuth-Capabilities`, `AAuth-Access`).
 //! - [`organisms`]: the RFC 9421 signature base, request signing and
 //!   verification, `Signature-Key` resolution (`hwk`, `jkt-jwt`,
-//!   `jwks_uri`, `jwt`), challenge and error responses, and compact JWS.
+//!   `jwks_uri`, `jwt`), challenge and error responses, metadata discovery
+//!   and JWKS fetching behind the [`HttpClient`] trait, and compact JWS.
 //! - [`templates`]: AAuth token validation and issuance (agent, auth,
 //!   person and resource tokens).
 //! - [`pages`]: [`ResourceVerifier`], the full check a resource runs on an
@@ -75,6 +76,7 @@ pub use molecules::content_digest::{content_digest, verify_content_digest};
 pub use molecules::error_body::ErrorBody;
 pub use molecules::jwk::{Jwk, Jwks, JwksResolver};
 pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
+pub use molecules::metadata::{Metadata, MetadataKind, issuer_from_metadata_url, metadata_url};
 pub use molecules::request::{HttpRequest, TargetUri};
 pub use molecules::requirement::{AAuthChallenge, Requirement, parse_requirement_header};
 pub use molecules::response::HttpResponse;
@@ -93,6 +95,9 @@ pub use organisms::challenge::{
     Challenge, accept_signature_response, error_response, extract_resource_token, parse_challenge,
     requirement_response,
 };
+#[cfg(feature = "async")]
+pub use organisms::discovery::{AsyncHttpClient, AsyncJwksFetcher, fetch_metadata_async};
+pub use organisms::discovery::{HttpClient, JwksCache, JwksFetcher, admit_url, fetch_metadata};
 pub use organisms::http_signature::{
     AAUTH_REQUIRED_COMPONENTS, DEFAULT_LABEL, DEFAULT_SIGNATURE_WINDOW, SignOptions, SignedHeaders,
     VerifiedSignature, VerifyOptions, sign_request, verify_request_signature,

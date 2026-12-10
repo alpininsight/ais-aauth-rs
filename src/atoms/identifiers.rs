@@ -39,6 +39,28 @@ pub fn is_agent_identifier(value: &str) -> bool {
     }
 }
 
+/// Split an agent identifier into its local part and domain.
+pub fn parse_agent_identifier(value: &str) -> Option<(&str, &str)> {
+    if !is_agent_identifier(value) {
+        return None;
+    }
+    value.strip_prefix("aauth:")?.split_once('@')
+}
+
+/// An endpoint URL (`*_endpoint` metadata): `https`, a host, no query and
+/// no fragment.
+pub fn is_endpoint_url(value: &str) -> bool {
+    crate::atoms::url::split_url(value).is_some_and(|p| {
+        p.scheme == "https" && p.userinfo.is_none() && p.query.is_none() && p.fragment.is_none()
+    })
+}
+
+/// Any other URL in metadata (for example `jwks_uri` or `logo_uri`): `https`
+/// with a host and no user info.
+pub fn is_https_url(value: &str) -> bool {
+    crate::atoms::url::split_url(value).is_some_and(|p| p.scheme == "https" && p.userinfo.is_none())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,6 +79,28 @@ mod tests {
         ] {
             assert!(!is_server_identifier(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn urls() {
+        assert!(is_endpoint_url("https://ps.example/token"));
+        assert!(is_endpoint_url("https://ps.example:8443/token"));
+        for bad in [
+            "http://ps.example/token",
+            "https://ps.example/t?x=1",
+            "https://ps.example/t#f",
+            "https://u@ps.example/t",
+            "/token",
+        ] {
+            assert!(!is_endpoint_url(bad), "{bad}");
+        }
+        assert!(is_https_url("https://ps.example/jwks?v=1"));
+        assert!(!is_https_url("http://ps.example/jwks"));
+        assert_eq!(
+            parse_agent_identifier("aauth:Agent@agent.example"),
+            Some(("Agent", "agent.example"))
+        );
+        assert_eq!(parse_agent_identifier("aauth:agent"), None);
     }
 
     #[test]
