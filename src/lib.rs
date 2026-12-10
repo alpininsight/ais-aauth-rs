@@ -12,10 +12,12 @@
 //!
 //! - [`atoms`]: errors and error codes, base64, RFC 8941 structured fields,
 //!   identifier checks, strict JSON.
-//! - [`molecules`]: JWKs and keys (Ed25519, ES256), the HTTP request model,
-//!   `Signature-Input`, `Signature`, `Signature-Key` and `Content-Digest`.
+//! - [`molecules`]: JWKs and keys (Ed25519, ES256, ES384, key generation),
+//!   the HTTP request model, `Signature-Input`, `Signature`, `Signature-Key`
+//!   (all schemes) and `Content-Digest`.
 //! - [`organisms`]: the RFC 9421 signature base, request signing and
-//!   verification, and compact JWS.
+//!   verification, `Signature-Key` resolution (`hwk`, `jkt-jwt`,
+//!   `jwks_uri`, `jwt`), and compact JWS.
 //! - [`templates`]: AAuth token validation and issuance (agent, auth,
 //!   person and resource tokens).
 //! - [`pages`]: [`ResourceVerifier`], the full check a resource runs on an
@@ -57,24 +59,29 @@ pub mod templates;
 
 pub use atoms::error::{Error, ErrorCode, Result};
 pub use molecules::content_digest::{content_digest, verify_content_digest};
-pub use molecules::jwk::{Jwk, Jwks};
+pub use molecules::jwk::{Jwk, Jwks, JwksResolver};
 pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
 pub use molecules::request::{HttpRequest, TargetUri};
 pub use molecules::signature_header::{build_signature_header, parse_signature_header};
 pub use molecules::signature_input::{SignatureParams, parse_signature_input};
 pub use molecules::signature_key::{
-    SignatureKeyMember, build_jwt_signature_key, parse_signature_key,
+    SignatureKeyMember, SignatureKeyScheme, build_hwk_signature_key, build_jkt_jwt_signature_key,
+    build_jwks_uri_signature_key, build_jwt_signature_key, build_x509_signature_key,
+    parse_signature_key,
 };
 pub use organisms::http_signature::{
     AAUTH_REQUIRED_COMPONENTS, DEFAULT_LABEL, DEFAULT_SIGNATURE_WINDOW, SignOptions, SignedHeaders,
     VerifiedSignature, VerifyOptions, sign_request, verify_request_signature,
 };
 pub use organisms::jws::{DecodedJwt, decode_unverified, sign_jwt};
+pub use organisms::key_resolution::{
+    AcceptedSchemes, ResolvedKey, build_jkt_jwt, resolve_signature_key, verify_jkt_jwt,
+    verify_signed_request,
+};
 pub use organisms::signature_base::build_signature_base;
 pub use pages::resource::{Requirements, ResourceVerifier, VerifiedRequest};
 pub use templates::tokens::{
-    JwksResolver, TokenBuilder, TokenType, TokenValidation, VerifiedToken, single_audience,
-    verify_token,
+    TokenBuilder, TokenType, TokenValidation, VerifiedToken, single_audience, verify_token,
 };
 
 /// The README example, compiled and run as a doctest.

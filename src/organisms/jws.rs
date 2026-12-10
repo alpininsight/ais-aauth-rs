@@ -1,4 +1,4 @@
-//! Compact JWS for AAuth tokens: `Ed25519` (RFC 9864) and `ES256` only.
+//! Compact JWS for AAuth tokens: `Ed25519` (RFC 9864), `ES256` and `ES384`.
 //! `EdDSA`, `none` and all other algorithms are rejected.
 
 use crate::atoms::encoding::{b64url_decode, b64url_encode};
@@ -127,9 +127,19 @@ pub fn sign_jwt(
     typ: &str,
 ) -> Result<String> {
     let mut header = Map::new();
-    header.insert("alg".into(), key.algorithm().jws_name().into());
     header.insert("kid".into(), kid.into());
     header.insert("typ".into(), typ.into());
+    sign_jwt_with_header(header, claims, key)
+}
+
+/// Sign claims as a compact JWS. `alg` is set from the key; the other
+/// header members are taken as given.
+pub fn sign_jwt_with_header(
+    mut header: Map<String, Value>,
+    claims: &Map<String, Value>,
+    key: &SigningKey,
+) -> Result<String> {
+    header.insert("alg".into(), key.algorithm().jws_name().into());
     let encode = |v: &Map<String, Value>| {
         serde_json::to_vec(v)
             .map(|b| b64url_encode(&b))

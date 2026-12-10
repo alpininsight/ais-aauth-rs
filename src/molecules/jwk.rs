@@ -4,7 +4,7 @@ use crate::atoms::encoding::b64url_encode;
 use crate::atoms::error::{Error, ErrorCode, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha256, Sha512};
 use std::fmt;
 
 /// A JSON Web Key with the members AAuth uses. Unknown members are ignored.
@@ -87,29 +87,38 @@ impl Jwk {
         }
     }
 
-    /// RFC 7638 JWK thumbprint with SHA-256, base64url encoded.
-    pub fn thumbprint(&self) -> Result<String> {
-        let canonical = match self.kty.as_str() {
-            "OKP" => format!(
+    /// The RFC 7638 canonical JSON of the required public members.
+    pub fn thumbprint_input(&self) -> Result<String> {
+        match self.kty.as_str() {
+            "OKP" => Ok(format!(
                 r#"{{"crv":{},"kty":"OKP","x":{}}}"#,
                 json_string(required(&self.crv, "crv")?),
                 json_string(required(&self.x, "x")?)
-            ),
-            "EC" => format!(
+            )),
+            "EC" => Ok(format!(
                 r#"{{"crv":{},"kty":"EC","x":{},"y":{}}}"#,
                 json_string(required(&self.crv, "crv")?),
                 json_string(required(&self.x, "x")?),
                 json_string(required(&self.y, "y")?)
-            ),
-            _ => {
-                return Err(Error::new(
-                    ErrorCode::InvalidKey,
-                    "unsupported kty for thumbprint",
-                ));
-            }
-        };
+            )),
+            _ => Err(Error::new(
+                ErrorCode::InvalidKey,
+                "unsupported kty for thumbprint",
+            )),
+        }
+    }
+
+    /// RFC 7638 JWK thumbprint with SHA-256, base64url encoded.
+    pub fn thumbprint(&self) -> Result<String> {
         Ok(b64url_encode(
-            Sha256::digest(canonical.as_bytes()).as_slice(),
+            Sha256::digest(self.thumbprint_input()?.as_bytes()).as_slice(),
+        ))
+    }
+
+    /// RFC 7638 JWK thumbprint with SHA-512, base64url encoded.
+    pub fn thumbprint_sha512(&self) -> Result<String> {
+        Ok(b64url_encode(
+            Sha512::digest(self.thumbprint_input()?.as_bytes()).as_slice(),
         ))
     }
 }
@@ -152,5 +161,39 @@ impl Jwks {
                 "missing or ambiguous issuer key",
             )),
         }
+    }
+}
+
+/// Looks up the JWKS of a token issuer, normally by fetching
+/// `{iss}/.well-known/{dwk}` and its `jwks_uri`. Implementations decide on
+/// caching and network access; this crate does no I/O.
+///
+/// The `kid` is the key the caller is looking for; an implementation
+/// with a cache should refetch once when the cached set lacks it.
+pub trait JwksResolver {
+    /// The JWKS for `issuer`, or `None` if it cannot be found.
+    fn resolve(&self, issuer: &str, dwk: &str, kid: Option<&str>) -> Option<Jwks>;
+}
+
+impl<F> JwksResolver for F
+where
+    F: Fn(&str, &str, Option<&str>) -> Option<Jwks>,
+{
+    fn resolve(&self, issuer: &str, dwk: &str, kid: Option<&str>) -> Option<Jwks> {
+        self(issuer, dwk, kid)
+    }
+}
+
+/// A fixed JWKS for every issuer (useful for tests and pinned keys).
+impl JwksResolver for Jwks {
+    fn resolve(&self, _issuer: &str, _dwk: &str, _kid: Option<&str>) -> Option<Jwks> {
+        Some(self.clone())
+    }
+}
+
+impl Jwks {
+    /// The JWK Set document `{"keys": [...]}`.
+    pub fn to_value(&self) -> Value {
+        serde_json::json!({ "keys": self.keys })
     }
 }

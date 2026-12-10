@@ -239,6 +239,17 @@ pub fn verify_request_signature(
     key: &VerifyingKey,
     options: &VerifyOptions,
 ) -> Result<VerifiedSignature> {
+    let params = check_signature_input(request, options)?;
+    verify_with_key(request, params, key, options.key_id.as_deref())
+}
+
+/// The checks that need no key: `Signature-Input` label, required
+/// components, `created`/`expires`, `Content-Digest` and the presence of
+/// the `Signature-Key` member for the label.
+pub(crate) fn check_signature_input(
+    request: &HttpRequest,
+    options: &VerifyOptions,
+) -> Result<SignatureParams> {
     let invalid = |m: &str| Error::new(ErrorCode::InvalidSignature, m);
     let input = request
         .header("signature-input")
@@ -298,9 +309,20 @@ pub fn verify_request_signature(
     {
         return Err(invalid("no Signature-Key member for the signature label"));
     }
+    Ok(params)
+}
+
+/// Key-dependent checks: `keyid`, `alg` and the signature itself.
+pub(crate) fn verify_with_key(
+    request: &HttpRequest,
+    params: SignatureParams,
+    key: &VerifyingKey,
+    key_id: Option<&str>,
+) -> Result<VerifiedSignature> {
+    let invalid = |m: &str| Error::new(ErrorCode::InvalidSignature, m);
     if let Some(keyid) = params.keyid() {
         let thumbprint = key.to_jwk().thumbprint()?;
-        if keyid != thumbprint && options.key_id.as_deref() != Some(keyid) {
+        if keyid != thumbprint && key_id != Some(keyid) {
             return Err(Error::new(
                 ErrorCode::InvalidKey,
                 "keyid disagrees with the key",
