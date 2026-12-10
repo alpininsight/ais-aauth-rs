@@ -7,4 +7,5 @@ pub mod discovery;
 pub mod http_signature;
 pub mod jws;
 pub mod key_resolution;
+pub mod poller;
 pub mod signature_base;
