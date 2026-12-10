@@ -3,6 +3,7 @@
 pub mod encoding;
 pub mod error;
 pub mod identifiers;
+pub mod interaction_code;
 pub mod json;
 pub mod sfv;
 pub mod time;

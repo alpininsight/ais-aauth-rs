@@ -17,6 +17,17 @@ project uses [Semantic Versioning](https://semver.org/).
   parsed, and verification reports `unsupported_scheme`.
 - `build_jkt_jwt` and `verify_jkt_jwt` for self-issued key delegation.
 - `Jwk::thumbprint_sha512`.
+- `AAuth-Requirement` (`AAuthChallenge`, `Requirement`, strict RFC 8941
+  parsing, `unsupported_requirement` for unknown values), `Accept-Signature`,
+  `Signature-Error`, `AAuth-Capabilities`, `AAuth-Access` and
+  `Authorization: AAuth` (token68).
+- `HttpResponse`, `parse_challenge`, `extract_resource_token`,
+  `requirement_response`, `accept_signature_response`, `error_response`
+  and `ErrorBody`.
+- Interaction codes (Crockford base32, `XXXX-XXXX`) and `access_mode`
+  planning.
+- RFC 8941 Lists; all AAuth protocol error codes in `ErrorCode`, with
+  `ErrorCode::from_wire`.
 
 ### Changed
 
