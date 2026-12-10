@@ -28,6 +28,16 @@ project uses [Semantic Versioning](https://semver.org/).
   planning.
 - RFC 8941 Lists; all AAuth protocol error codes in `ErrorCode`, with
   `ErrorCode::from_wire`.
+- Metadata documents (`Metadata`, `MetadataKind`, `metadata_url`,
+  `issuer_from_metadata_url`) with issuer, required member and HTTPS
+  checks for agent, resource, person server and access server metadata.
+- `HttpClient`, `fetch_metadata`, `JwksFetcher` and `JwksCache`: two-step
+  key discovery with caching, one refetch on an unknown `kid` and a
+  per-URL fetch rate limit; `admit_url` and `atoms::url::is_public_ip` for
+  egress checks.
+- Feature `async`: `AsyncHttpClient`, `AsyncJwksFetcher` and
+  `fetch_metadata_async`.
+- `parse_agent_identifier`, `is_endpoint_url` and `is_https_url`.
 
 ### Changed
 

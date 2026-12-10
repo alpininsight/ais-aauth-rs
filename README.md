@@ -69,20 +69,30 @@ Errors carry the wire error code (`invalid_signature`, `invalid_input`,
 
 The modules follow an atomic design, from small parts to complete flows:
 
-- `atoms`: errors, base64, RFC 8941, identifiers, strict JSON
+- `atoms`: errors, base64, RFC 8941, identifiers, URLs, strict JSON
 - `molecules`: JWK and keys, request model, `Signature-Input`, `Signature`,
-  `Signature-Key`, `Content-Digest`
-- `organisms`: signature base, request signing and verification, JWS
+  `Signature-Key`, `Content-Digest`, AAuth headers, metadata documents
+- `organisms`: signature base, request signing and verification, JWS,
+  challenges, metadata discovery and JWKS fetching
 - `templates`: AAuth token validation and issuance
 - `pages`: `ResourceVerifier`
 
-The API is synchronous and does no I/O; key discovery is done by the caller
-through the `JwksResolver` trait.
+The core is synchronous and does no I/O. Keys come in through the
+`JwksResolver` trait. `JwksFetcher` implements it on top of an `HttpClient`
+trait the caller provides: it discovers `{iss}/.well-known/{dwk}`, checks
+the metadata `issuer`, admits only public `https` URLs, caches documents
+(one hour by default), refetches once when a `kid` is missing and fetches
+a JWKS URL at most once a minute (failed fetches count). Clients that
+resolve DNS should also check the resolved address with
+`atoms::url::is_public_ip`.
 
 ## Features
 
 - `getrandom` (default): `SigningKey::generate` with the operating system
   random number generator.
+- `async`: `AsyncHttpClient` and `AsyncJwksFetcher`. No runtime dependency;
+  prefetch keys asynchronously, then verify with the cache as the
+  `JwksResolver`.
 
 ## Minimum supported Rust version
 
