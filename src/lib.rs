@@ -77,6 +77,10 @@ pub use molecules::error_body::ErrorBody;
 pub use molecules::jwk::{Jwk, Jwks, JwksResolver};
 pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
 pub use molecules::metadata::{Metadata, MetadataKind, issuer_from_metadata_url, metadata_url};
+pub use molecules::mission::{
+    MissionAction, MissionApproval, build_mission_approval, is_mission_s256, mission_request,
+    mission_s256, parse_mission_approval,
+};
 pub use molecules::request::{HttpRequest, TargetUri};
 pub use molecules::requirement::{AAuthChallenge, Requirement, parse_requirement_header};
 pub use molecules::response::HttpResponse;
@@ -109,8 +113,24 @@ pub use organisms::key_resolution::{
 };
 pub use organisms::signature_base::build_signature_base;
 pub use pages::resource::{Requirements, ResourceVerifier, VerifiedRequest};
+pub use templates::delegation::{
+    RecipientRole, UpstreamValidation, verify_subagent_token, verify_upstream_token,
+};
+pub use templates::issuance::{
+    AuthTokenParams, MissionChecker, PersonTokenParams, ResourceTokenParams,
+    ResourceTokenValidation, create_auth_token, create_person_token, create_resource_token,
+    verify_presented_token, verify_resource_token,
+};
+pub use templates::revocation::{
+    IssuedToken, RevocationManager, RevocationReply, RevocationRole, RevocationStore,
+    interpret_revocation_response, revocation_body, sign_revocation_request,
+};
+#[cfg(feature = "getrandom")]
+pub use templates::tokens::new_jti;
 pub use templates::tokens::{
-    TokenBuilder, TokenType, TokenValidation, VerifiedToken, single_audience, verify_token,
+    DEFAULT_MAX_CLOCK_SKEW, RevocationChecker, TokenBuilder, TokenType, TokenValidation,
+    VerifiedToken, bounded_exp, single_audience, token_needs_refresh, verify_token,
+    verify_token_with,
 };
 
 /// The README example, compiled and run as a doctest.

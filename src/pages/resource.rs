@@ -13,7 +13,7 @@ use crate::organisms::http_signature::{
 };
 use crate::organisms::jws::decode_unverified;
 use crate::templates::tokens::{
-    JwksResolver, TokenType, TokenValidation, VerifiedToken, verify_token,
+    JwksResolver, RevocationChecker, TokenType, TokenValidation, VerifiedToken, verify_token_with,
 };
 
 /// What a resource requires from a request.
@@ -144,6 +144,18 @@ impl<R: JwksResolver> ResourceVerifier<R> {
         requirements: &Requirements,
         now: i64,
     ) -> Result<VerifiedRequest> {
+        self.verify_with(request, requirements, now, None)
+    }
+
+    /// [`Self::verify`] plus a revocation check of the request token
+    /// (`revoked_jwt`).
+    pub fn verify_with(
+        &self,
+        request: &HttpRequest,
+        requirements: &Requirements,
+        now: i64,
+        revocation: Option<&dyn RevocationChecker>,
+    ) -> Result<VerifiedRequest> {
         let target = request.target()?;
         if !self
             .canonical_authorities
@@ -198,7 +210,7 @@ impl<R: JwksResolver> ResourceVerifier<R> {
             now: Some(now),
             ..TokenValidation::default()
         };
-        let token = verify_token(jwt, &self.resolver, &validation)?;
+        let token = verify_token_with(jwt, &self.resolver, &validation, revocation)?;
         let jwk = token
             .confirmation_key
             .as_ref()
