@@ -38,8 +38,28 @@ project uses [Semantic Versioning](https://semver.org/).
 - Feature `async`: `AsyncHttpClient`, `AsyncJwksFetcher` and
   `fetch_metadata_async`.
 - `parse_agent_identifier`, `is_endpoint_url` and `is_https_url`.
+- Token issuance with expiry bounds: `create_auth_token`,
+  `create_person_token`, `create_resource_token` (bound to the verified
+  presented token), `bounded_exp`, `new_jti` and `token_needs_refresh`.
+- `verify_resource_token` and `verify_presented_token` with the
+  `*_resource_token`, `*_presented_token` and `mission_terminated` codes;
+  `MissionChecker`.
+- `verify_subagent_token` (single level, own key) and
+  `verify_upstream_token` (person server federation).
+- `RevocationChecker`, `verify_token_with` and
+  `ResourceVerifier::verify_with`; `revoked_jwt` for revoked tokens.
+- Revocation: `revocation_body`, `sign_revocation_request`,
+  `interpret_revocation_response`, `RevocationStore` (keyed by issuer and
+  `jti`), `RevocationManager` with cascades, downstream reports and a
+  sans-I/O `handle_request`.
+- Mission approvals: `build_mission_approval`, `parse_mission_approval`
+  (constant-time hash check) and `mission_request`.
+- `atoms::url::origin` and `resolve_same_origin`.
 
 ### Changed
+
+- `verify_token` rejects an `iat` more than 60 seconds in the future with
+  `clock_skew` (`TokenValidation::max_clock_skew`).
 
 - `JwksResolver` moved to `molecules::jwk` (still re-exported from
   `templates::tokens` and the crate root).

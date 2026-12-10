@@ -71,10 +71,12 @@ The modules follow an atomic design, from small parts to complete flows:
 
 - `atoms`: errors, base64, RFC 8941, identifiers, URLs, strict JSON
 - `molecules`: JWK and keys, request model, `Signature-Input`, `Signature`,
-  `Signature-Key`, `Content-Digest`, AAuth headers, metadata documents
+  `Signature-Key`, `Content-Digest`, AAuth headers, metadata documents,
+  mission approvals
 - `organisms`: signature base, request signing and verification, JWS,
   challenges, metadata discovery and JWKS fetching
-- `templates`: AAuth token validation and issuance
+- `templates`: AAuth token validation and issuance (with expiry bounds),
+  resource tokens, sub-agent and upstream delegation, revocation
 - `pages`: `ResourceVerifier`
 
 The core is synchronous and does no I/O. Keys come in through the
