@@ -55,6 +55,15 @@ project uses [Semantic Versioning](https://semver.org/).
 - Mission approvals: `build_mission_approval`, `parse_mission_approval`
   (constant-time hash check) and `mission_request`.
 - `atoms::url::origin` and `resolve_same_origin`.
+- Agent side: `AgentRequestSigner` (`jwt` scheme; body coverage for
+  servers), `select_credential`, `prepare_token_exchange` with
+  `PreparedExchange::check_auth_token`, `prepare_person_token_request`
+  with `PreparedPersonTokenRequest::check_person_token`,
+  `build_person_server_request` and `interpret_person_server_response`.
+- Deferred responses: `PendingBody`, `pending_response`,
+  `token_success_body`, `polling_error_body`, `detect_token_request_mode`.
+- `Poller`, a sans-I/O polling state machine (`PollStep`, `PollInput`,
+  `PollOutcome`), `pending_location` and `interaction_url`.
 
 ### Changed
 
