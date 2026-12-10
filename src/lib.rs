@@ -13,11 +13,13 @@
 //! - [`atoms`]: errors and error codes, base64, RFC 8941 structured fields,
 //!   identifier checks, strict JSON.
 //! - [`molecules`]: JWKs and keys (Ed25519, ES256, ES384, key generation),
-//!   the HTTP request model, `Signature-Input`, `Signature`, `Signature-Key`
-//!   (all schemes) and `Content-Digest`.
+//!   the HTTP request and response models, `Signature-Input`, `Signature`,
+//!   `Signature-Key` (all schemes), `Content-Digest`, and the AAuth headers
+//!   (`AAuth-Requirement`, `Accept-Signature`, `Signature-Error`,
+//!   `AAuth-Capabilities`, `AAuth-Access`).
 //! - [`organisms`]: the RFC 9421 signature base, request signing and
 //!   verification, `Signature-Key` resolution (`hwk`, `jkt-jwt`,
-//!   `jwks_uri`, `jwt`), and compact JWS.
+//!   `jwks_uri`, `jwt`), challenge and error responses, and compact JWS.
 //! - [`templates`]: AAuth token validation and issuance (agent, auth,
 //!   person and resource tokens).
 //! - [`pages`]: [`ResourceVerifier`], the full check a resource runs on an
@@ -58,16 +60,38 @@ pub mod pages;
 pub mod templates;
 
 pub use atoms::error::{Error, ErrorCode, Result};
+pub use atoms::interaction_code::canonicalize_interaction_code;
+#[cfg(feature = "getrandom")]
+pub use atoms::interaction_code::generate_interaction_code;
+pub use molecules::accept_signature::{
+    AcceptSignature, SIGKEY_JKT, SIGKEY_URI, SIGKEY_X509, build_accept_signature,
+    parse_accept_signature,
+};
+pub use molecules::capabilities::{
+    AccessMode, AccessModePlan, Capability, build_capabilities_header, parse_capabilities_header,
+    plan_access_mode,
+};
 pub use molecules::content_digest::{content_digest, verify_content_digest};
+pub use molecules::error_body::ErrorBody;
 pub use molecules::jwk::{Jwk, Jwks, JwksResolver};
 pub use molecules::keys::{Algorithm, SigningKey, VerifyingKey, validate_jwk};
 pub use molecules::request::{HttpRequest, TargetUri};
+pub use molecules::requirement::{AAuthChallenge, Requirement, parse_requirement_header};
+pub use molecules::response::HttpResponse;
+pub use molecules::session::{
+    build_aauth_access_header, build_authorization_aauth, parse_authorization_aauth,
+};
+pub use molecules::signature_error::{SignatureErrorHeader, parse_signature_error};
 pub use molecules::signature_header::{build_signature_header, parse_signature_header};
 pub use molecules::signature_input::{SignatureParams, parse_signature_input};
 pub use molecules::signature_key::{
     SignatureKeyMember, SignatureKeyScheme, build_hwk_signature_key, build_jkt_jwt_signature_key,
     build_jwks_uri_signature_key, build_jwt_signature_key, build_x509_signature_key,
     parse_signature_key,
+};
+pub use organisms::challenge::{
+    Challenge, accept_signature_response, error_response, extract_resource_token, parse_challenge,
+    requirement_response,
 };
 pub use organisms::http_signature::{
     AAUTH_REQUIRED_COMPONENTS, DEFAULT_LABEL, DEFAULT_SIGNATURE_WINDOW, SignOptions, SignedHeaders,

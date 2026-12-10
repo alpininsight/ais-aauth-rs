@@ -1,5 +1,6 @@
 //! RFC 8941 Structured Field Values, limited to what AAuth needs:
-//! Dictionaries, Inner Lists, Items and Parameters, with all bare item types.
+//! Dictionaries, Lists, Inner Lists, Items and Parameters, with all bare
+//! item types.
 
 use crate::atoms::encoding::{b64_decode, b64_encode};
 use std::fmt::Write as _;
@@ -217,6 +218,65 @@ pub fn parse_dictionary(input: &str) -> Result<Dictionary, ParseError> {
         }
     }
     Ok(dict)
+}
+
+/// Parse a List field value (RFC 8941 Section 4.2.1).
+pub fn parse_list(input: &str) -> Result<Vec<Member>, ParseError> {
+    if !input.is_ascii() {
+        return Err(ParseError("non-ASCII input"));
+    }
+    let mut p = Parser {
+        s: input.as_bytes(),
+        pos: 0,
+    };
+    p.skip_sp();
+    let mut list = Vec::new();
+    while !p.eof() {
+        list.push(p.item_or_inner_list()?);
+        p.skip_ows();
+        if p.eof() {
+            break;
+        }
+        if p.peek() != Some(b',') {
+            return Err(ParseError("expected comma between members"));
+        }
+        p.pos += 1;
+        p.skip_ows();
+        if p.eof() {
+            return Err(ParseError("trailing comma"));
+        }
+    }
+    Ok(list)
+}
+
+/// Serialize a List (RFC 8941 Section 4.1.1).
+pub fn serialize_list(list: &[Member]) -> String {
+    let mut out = String::new();
+    for (i, member) in list.iter().enumerate() {
+        if i > 0 {
+            out.push_str(", ");
+        }
+        match member {
+            Member::Item(item) => serialize_item(item, &mut out),
+            Member::InnerList(inner) => serialize_inner_list(inner, &mut out),
+        }
+    }
+    out
+}
+
+/// True if `value` can be serialized as a Token (RFC 8941 Section 3.3.4).
+pub fn is_token(value: &str) -> bool {
+    let mut bytes = value.bytes();
+    match bytes.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == b'*' => {}
+        _ => return false,
+    }
+    bytes.all(|c| is_tchar(c) || c == b':' || c == b'/')
+}
+
+/// True if `value` can be serialized as a String (printable ASCII).
+pub fn is_sf_string(value: &str) -> bool {
+    value.bytes().all(|c| (0x20..=0x7e).contains(&c))
 }
 
 /// Serialize a bare item.
