@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Public repository: contributor CI runs on GitHub-hosted runners. Public
+# callers cannot use the private reusable workflow catalog, and the
+# self-hosted runner pools do not admit public repositories (open-core
+# product repository standard). The Rust jobs are local until a central Rust
+# reusable workflow exists; then these jobs switch to that reusable.
+jobs:
+  repository-policy:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: alpininsight/.github/.github/workflows/repository-policy.yml@86d0d1798b1aa0c6ced5362470ad14eb0301aae9 # public catalog
+    with:
+      main_branch: main
+      develop_branch: develop
+      allow_develop_fork_prs: true
+      policy_revision: 86d0d1798b1aa0c6ced5362470ad14eb0301aae9
+      policy_sha256: fddb3374432d7f8c9b040d6d7410fa906c92a536729b7edb7f30873f395112cb
+
+  fmt:
+    name: cargo fmt
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Detect the crate manifest
+        id: manifest
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml on this ref; the Rust checks have nothing to check yet."
+          fi
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: steps.manifest.outputs.present == 'true'
+        with:
+          toolchain: stable
+          components: rustfmt
+      - name: cargo fmt --check
+        if: steps.manifest.outputs.present == 'true'
+        run: cargo fmt --all --check
+
+  clippy:
+    name: cargo clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Detect the crate manifest
+        id: manifest
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml on this ref; the Rust checks have nothing to check yet."
+          fi
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: steps.manifest.outputs.present == 'true'
+        with:
+          toolchain: stable
+          components: clippy
+      - name: cargo clippy --all-targets -- -D warnings
+        if: steps.manifest.outputs.present == 'true'
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    name: cargo test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Detect the crate manifest
+        id: manifest
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml on this ref; the Rust checks have nothing to check yet."
+          fi
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: steps.manifest.outputs.present == 'true'
+        with:
+          toolchain: stable
+      - name: cargo test
+        if: steps.manifest.outputs.present == 'true'
+        run: cargo test --locked
+
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Detect the crate manifest
+        id: manifest
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml on this ref; the Rust checks have nothing to check yet."
+          fi
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: steps.manifest.outputs.present == 'true'
+        with:
+          toolchain: "1.88"
+      - name: Check the declared rust-version
+        if: steps.manifest.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          declared="$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "ais-aauth") | .rust_version')"
+          if [ "$declared" != "1.88" ]; then
+            echo "Cargo.toml rust-version is '$declared', expected '1.88' (MSRV job toolchain)." >&2
+            exit 1
+          fi
+      - name: cargo test on the MSRV
+        if: steps.manifest.outputs.present == 'true'
+        run: cargo test --locked
+
+  deny:
+    name: cargo deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Detect the crate manifest
+        id: manifest
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml on this ref; the Rust checks have nothing to check yet."
+          fi
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        if: steps.manifest.outputs.present == 'true'
+        with:
+          command: check
+          arguments: --locked
+
+  rust-quality-gate:
+    name: Rust Quality Gate
+    needs: [fmt, clippy, test, msrv, deny]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every Rust job to succeed
+        env:
+          RESULTS: ${{ needs.fmt.result }} ${{ needs.clippy.result }} ${{ needs.test.result }} ${{ needs.msrv.result }} ${{ needs.deny.result }}
+        run: |
+          set -euo pipefail
+          read -r -a results <<< "$RESULTS"
+          test "${#results[@]}" -eq 5
+          for result in "${results[@]}"; do
+            echo "result: $result"
+            test "$result" = success
+          done
