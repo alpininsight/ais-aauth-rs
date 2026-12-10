@@ -5,7 +5,8 @@
 use crate::atoms::error::{Error, ErrorCode, Result};
 use crate::atoms::identifiers::{is_agent_identifier, is_server_identifier};
 use crate::atoms::time::unix_now;
-use crate::molecules::jwk::{Jwk, Jwks};
+use crate::molecules::jwk::Jwk;
+pub use crate::molecules::jwk::JwksResolver;
 use crate::molecules::keys::{SigningKey, validate_jwk};
 use crate::organisms::jws::{check_lifetime, decode_unverified, sign_jwt, verify_jwt_with_jwks};
 use serde_json::{Map, Value};
@@ -52,30 +53,6 @@ impl TokenType {
             Self::Person => &["aauth-person.json"],
             Self::Resource => &["aauth-resource.json"],
         }
-    }
-}
-
-/// Looks up the JWKS of a token issuer, normally by fetching
-/// `{iss}/.well-known/{dwk}` and its `jwks_uri`. Implementations decide on
-/// caching and network access; this crate does no I/O.
-pub trait JwksResolver {
-    /// The JWKS for `issuer`, or `None` if it cannot be found.
-    fn resolve(&self, issuer: &str, dwk: &str, kid: Option<&str>) -> Option<Jwks>;
-}
-
-impl<F> JwksResolver for F
-where
-    F: Fn(&str, &str, Option<&str>) -> Option<Jwks>,
-{
-    fn resolve(&self, issuer: &str, dwk: &str, kid: Option<&str>) -> Option<Jwks> {
-        self(issuer, dwk, kid)
-    }
-}
-
-/// A fixed JWKS for every issuer (useful for tests and pinned keys).
-impl JwksResolver for Jwks {
-    fn resolve(&self, _issuer: &str, _dwk: &str, _kid: Option<&str>) -> Option<Jwks> {
-        Some(self.clone())
     }
 }
 
