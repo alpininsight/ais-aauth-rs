@@ -93,7 +93,9 @@ pub use molecules::session::{
 };
 pub use molecules::signature_error::{SignatureErrorHeader, parse_signature_error};
 pub use molecules::signature_header::{build_signature_header, parse_signature_header};
-pub use molecules::signature_input::{SignatureParams, parse_signature_input};
+pub use molecules::signature_input::{
+    SignatureParams, parse_signature_input, signature_input_label,
+};
 pub use molecules::signature_key::{
     SignatureKeyMember, SignatureKeyScheme, build_hwk_signature_key, build_jkt_jwt_signature_key,
     build_jwks_uri_signature_key, build_jwt_signature_key, build_x509_signature_key,
