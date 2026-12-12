@@ -126,3 +126,25 @@ pub fn parse_signature_input(header: &str, label: Option<&str>) -> Result<Signat
         Member::Item(_) => Err(invalid("Signature-Input member is not an inner list")),
     }
 }
+
+/// The single signature label of a `Signature-Input` header, like
+/// `signature_input_label()` in aauth-signing 0.3.0. The `Signature-Key` and
+/// `Signature` members with this label belong to the signature
+/// (draft-hardt-httpbis-signature-key Section 3).
+///
+/// The header must be a well-formed dictionary with exactly one member,
+/// and that member must be an inner list, as [`parse_signature_input`]
+/// requires. A missing, empty or malformed header and a header with more
+/// than one member are rejected as `invalid_signature`.
+///
+/// ```
+/// use ais_aauth::signature_input_label;
+///
+/// assert_eq!(signature_input_label(r#"sig=("@method");created=1"#)?, "sig");
+/// assert_eq!(signature_input_label(r#"agent=("@method");created=1"#)?, "agent");
+/// assert!(signature_input_label(r#"a=("@method"), b=("@path")"#).is_err());
+/// # Ok::<(), ais_aauth::Error>(())
+/// ```
+pub fn signature_input_label(header: &str) -> Result<String> {
+    Ok(parse_signature_input(header, None)?.label)
+}

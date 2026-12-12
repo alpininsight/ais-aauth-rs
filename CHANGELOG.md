@@ -6,6 +6,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `signature_input_label`: returns the single signature label of a
+  `Signature-Input` header, like `signature_input_label()` in
+  `aauth-signing` 0.3.0. A missing, empty or malformed header and a header
+  with more than one member are rejected as `invalid_signature`.
+
 ### Changed
 
 - **Breaking:** `Signature-Input` with more than one dictionary member is
