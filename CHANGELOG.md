@@ -6,6 +6,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Signature-Input` with more than one dictionary member is
+  rejected as `invalid_signature`, also when a label is given, as in
+  Python `aauth-signing` 0.3.0 (aauth-python-library#7). Before, the
+  first member (or the one named by the label) was used.
+
 ## [0.5.0] - unreleased
 
 Feature parity with the Python reference library `aauth` 0.5.0 for draft

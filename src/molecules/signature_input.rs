@@ -93,10 +93,19 @@ impl SignatureParams {
     }
 }
 
-/// Parse `Signature-Input` and select the member for `label`, or the first
-/// member if `label` is `None`. Errors are `invalid_signature`.
+/// Parse `Signature-Input`, which must hold exactly one labelled signature
+/// (the same rule as aauth-signing 0.3.0: "Exactly one signature label is
+/// supported"). A header with several members is ambiguous for gateway,
+/// provider and agent, so it is rejected even when `label` names one of
+/// them. If `label` is given it must name that member. Errors are
+/// `invalid_signature`.
 pub fn parse_signature_input(header: &str, label: Option<&str>) -> Result<SignatureParams> {
     let dict = parse_dictionary(header).map_err(|_| invalid("malformed Signature-Input"))?;
+    if dict.len() > 1 {
+        return Err(invalid(
+            "Signature-Input must contain exactly one signature label",
+        ));
+    }
     let (label, member) = match label {
         Some(l) => (
             l.to_owned(),
