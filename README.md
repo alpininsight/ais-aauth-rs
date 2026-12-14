@@ -5,11 +5,11 @@ requests with [RFC 9421][rfc9421] HTTP Message Signatures and present their
 token in the [`Signature-Key`][sigkey] header; resources verify the
 signature and the token.
 
-**Status: pre-release (0.5.x).** The API can change between versions. Do not
+**Status: pre-release (0.6.x).** The API can change between versions. Do not
 use it in production yet.
 
-The version follows the Python reference library [`aauth`][aauth-py] 0.5.0:
-`ais-aauth` 0.5.0 covers the same draft -11 feature set. The JavaScript
+The version follows the Python reference library [`aauth`][aauth-py] 0.6.0:
+`ais-aauth` 0.6.0 covers the same draft -11 feature set. The JavaScript
 packages version each package on its own (`@aauth/protocol` 2.0.0,
 `@aauth/resource` 3.2.0, `@aauth/agent` 4.1.1), so their numbers do not
 match.
@@ -149,5 +149,5 @@ of the published crate.
 [rfc9421]: https://www.rfc-editor.org/rfc/rfc9421
 [rfc8941]: https://www.rfc-editor.org/rfc/rfc8941
 [rfc9530]: https://www.rfc-editor.org/rfc/rfc9530
-[aauth-py]: https://pypi.org/project/aauth/0.5.0/
+[aauth-py]: https://pypi.org/project/aauth/0.6.0/
 [aauth-go]: https://github.com/aauth-dev/aauth-go

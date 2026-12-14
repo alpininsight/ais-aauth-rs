@@ -6,6 +6,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+Aligned with the Python reference library `aauth` 0.6.0 / `aauth-signing` 0.3.0;
+the version number follows `aauth`.
+
 ### Added
 
 - `signature_input_label`: returns the single signature label of a
@@ -17,10 +22,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 - **Breaking:** `Signature-Input` with more than one dictionary member is
   rejected as `invalid_signature`, also when a label is given, as in
-  Python `aauth-signing` 0.3.0 (aauth-python-library#7). Before, the
+  Python `aauth-signing` 0.3.0. Before, the
   first member (or the one named by the label) was used.
 
-## [0.5.0] - unreleased
+## [0.5.0] - 2026-12-10
 
 Feature parity with the Python reference library `aauth` 0.5.0 for draft
 -11; the version number follows it. The JavaScript `@aauth/*` packages are
@@ -125,6 +130,7 @@ the fixes proposed for the Python `aauth` package:
 - Person tokens with `scope` or `account` are rejected (draft-11 §7.1.2).
 - An unusable `Signature-Key` is reported as `invalid_signature`.
 
-[Unreleased]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/alpininsight/ais-aauth-rs/compare/v0.0.1...v0.5.0
 [0.0.1]: https://github.com/alpininsight/ais-aauth-rs/releases/tag/v0.0.1
