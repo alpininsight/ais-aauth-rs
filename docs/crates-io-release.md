@@ -14,7 +14,8 @@ that already exists. Pushing `v0.0.1` also starts `release.yml`. The job
 
 - HTTP 200: the version exists. The job `Publish to crates.io` is skipped, the
   run ends green and no environment approval is requested. The step summary
-  says: "Version 0.0.1 bereits auf crates.io veröffentlicht, Publish übersprungen".
+  says that version 0.0.1 is already published on crates.io and the publish is
+  skipped.
 - HTTP 404: the version does not exist yet. The publish job runs and waits for
   the environment approval.
 - Any other status or a network error: the run fails.
