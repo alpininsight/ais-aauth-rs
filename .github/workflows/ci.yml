@@ -14,11 +14,7 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Public repository: contributor CI runs on GitHub-hosted runners. Public
-# callers cannot use the private reusable workflow catalog, and the
-# self-hosted runner pools do not admit public repositories (open-core
-# product repository standard). The Rust jobs are local until a central Rust
-# reusable workflow exists; then these jobs switch to that reusable.
+# CI runs on GitHub-hosted runners with the jobs defined in this workflow.
 jobs:
   repository-policy:
     if: github.event_name == 'pull_request'
