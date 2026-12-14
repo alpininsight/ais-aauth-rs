@@ -94,7 +94,7 @@ jobs:
           echo "already_published=$published" >> "$GITHUB_OUTPUT"
           echo "crates.io: ais-aauth $VERSION -> HTTP $code, already_published=$published"
           if [ "$published" = true ]; then
-            echo "Version ${VERSION} bereits auf crates.io veröffentlicht, Publish übersprungen" >> "$GITHUB_STEP_SUMMARY"
+            echo "Version ${VERSION} already published on crates.io, publish skipped" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: cargo fmt --check
